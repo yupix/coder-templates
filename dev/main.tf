@@ -62,12 +62,17 @@ resource "coder_agent" "main" {
     # rtk（コマンドの出力を縮める CLI プロキシ）。~/.local/bin に入る。Claude Code のフックは下の ai-skill の install.sh が足す
     [ -x ~/.local/bin/rtk ] || curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh || echo "rtk を入れられなかった"
 
+    # Rex（ターミナルのセッション管理）。--user で ~/.local/bin に入る。更新はスクリプトの再実行
+    [ -x ~/.local/bin/rex ] || curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh -s -- --user || echo "Rex を入れられなかった"
     # T3 Code のサーバー（3773）。--lan で tailnet からも届く（守りはペアリングコードだけ）。
     # ペアリング情報はログか `t3 pair` で見る。systemd が無いので `t3 service install` は使えない
     cd ~/works/task 2>/dev/null || cd ~
     setsid nohup t3 serve --no-browser --lan >/tmp/t3-serve.log 2>&1 < /dev/null &
     cd ~
 
+    # Rex のサーバー。systemd が無いので `rex server install` は使えない。起動済みなら何もしない。
+    # Unix ソケットだけで待ち、手元からは `rex -S ssh://main.coder` で SSH 越しにつなぐ
+    ~/.local/bin/rex server start || echo "Rex のサーバーを起動できなかった"
     # Claude Code / Codex の共通設定とスキル（Mac と同じもの）。clone は Coder の SSH 鍵が GitHub に登録済みであることが前提
     if [ -d ~/ai-skill ] || git clone -q git@github.com:yupix/ai-skill.git ~/ai-skill; then
       ~/ai-skill/install.sh || echo "ai-skill の install.sh が失敗した"

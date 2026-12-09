@@ -13,7 +13,7 @@ coder templates push dev -d dev
 | 場所 | 中身 |
 |---|---|
 | イメージ（`build/Dockerfile`） | Rust（rustfmt / clippy）、cargo-nextest、cargo-hakari、mold、Node、pnpm（corepack）、ripgrep、gh、jq、psql、Docker（compose / buildx）、Tailscale、Python 3 と uv、Noto CJK フォント、Playwright の Chromium が要る OS のライブラリ、CodexBar の CLI（`codexbar`。Claude と Codex の使用率）、forgejo-cli（`fj`。Forgejo の PR・issue など） |
-| ホーム（初回起動時に `main.tf` の `startup_script` が入れる） | Claude Code、Codex、Cursor CLI（`cursor-agent`）、T3 Code（`t3`）、Paradev（`superset` / `paradev`）、pi（`pi`）、Antigravity CLI（`agy`）、rtk |
+| ホーム（初回起動時に `main.tf` の `startup_script` が入れる） | Claude Code、Codex、Cursor CLI（`cursor-agent`）、T3 Code（`t3`）、Paradev（`superset` / `paradev`）、pi（`pi`）、Antigravity CLI（`agy`）、rtk、Rex（`rex`） |
 | ホーム（`git-clone` モジュールが入れる） | リポジトリ（`~/works/task`・`~/works/ui`）。既にあれば何もしない |
 | ホーム（`startup_script` が毎回の起動で入れる） | ai-skill（`~/ai-skill`）を clone して `install.sh` を実行する。Claude Code・Codex の共通の指示とスキルがリンクされ、Claude Code の Bash を rtk 経由に書き換えるフックが無ければ足される |
 
@@ -45,4 +45,5 @@ Rust と Node の版は `build/Dockerfile` の `ARG` で決めている。`rust-
 
 - コンテナは `privileged` で動く。統合テストのハーネス（testcontainers）と `docker compose` のために、コンテナの中で dockerd を動かしているため。信頼できる利用者だけに使わせること
 - T3 Code は nightly を入れている（安定版には CLI の配布物がまだ無い）。起動時に `t3 serve --lan` が 3773 で立ち上がる（ログは `/tmp/t3-serve.log`）。Tailscale にログイン済みなら tailnet から `http://<ワークスペースの Tailscale 名>:3773` で開ける。守りはペアリングコードだけなので、コードは `t3 pair` で出して他のデバイスに入れる。`t3 connect` の「Service not installed」は systemd が無いためで、問題ない
+- Rex は起動時に `rex server start` でサーバーが立ち上がる（Unix ソケットだけで待つ）。手元からは `rex -S ssh://<ホスト>` でつなぐ。systemd が無いので `rex server install` は使えない
 - 開発サーバー（3000 / 3400）は `coder port-forward <workspace> --tcp 3000:3000` か、ダッシュボードのポート転送で開く
