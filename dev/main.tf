@@ -54,7 +54,6 @@ resource "coder_agent" "main" {
     # 安定版（v0.1.7）には CLI の配布物が無く、GitHub の releases/latest ページも curl に 504 を返す。
     # nightly は API から版を探し、Linux 用の配布物がある
     command -v t3 >/dev/null || curl -fsSL https://t3.codes/install.sh | T3CODE_CHANNEL=nightly sh
-    command -v superset >/dev/null || curl -fsSL https://paradev.com/cli/install.sh | sh
     # pi（pi coding agent）。~/.pi/agent/install に入り、コマンドは ~/.local/bin に置かれる。端末が無いと確認なしで入る。更新は `pi update`
     command -v pi >/dev/null || curl -fsSL https://pi.dev/install.sh | sh || echo "pi を入れられなかった"
     # Antigravity CLI（`agy`）。~/.local/bin に入り、裏で自分を更新する。スクリプトは bash が要る
@@ -80,14 +79,35 @@ resource "coder_agent" "main" {
       echo "ai-skill を clone できなかった"
     fi
 
-    # Paradev はホストの id を /etc/machine-id から作る。コンテナのものは起動ごとに変わる（空）ので、
-    # ホームに 1 度だけ作った値を置き直し、id が変わらないようにする
-    [ -s ~/.local/share/machine-id ] || tr -d - < /proc/sys/kernel/random/uuid > ~/.local/share/machine-id
-    sudo cp ~/.local/share/machine-id /etc/machine-id
+    # 対話シェルで GPG の pinentry が TTY を掴めるようにする
+    if [ -f ~/.bashrc ] && ! grep -qF 'export GPG_TTY=' ~/.bashrc; then
+      printf '\n# GPG pinentry 用\n[ -t 0 ] && export GPG_TTY=$(tty)\n' >> ~/.bashrc
+    fi
 
-    # superset auth login 済み（または SUPERSET_API_KEY あり）なら、このワークスペースを Paradev のホストとして起動する
-    if superset auth whoami >/dev/null 2>&1; then
-      superset start --daemon --auto-update || echo "Paradev のホストを起動できなかった"
+    # GPG 署名。GPG_PASSPHRASE（ユーザーシークレット）があれば起動時に gpg-agent へプリセットし、
+    # 再起動後や非対話環境でもパスフレーズ入力なしで署名できるようにする
+    if [ -n "$${GPG_PASSPHRASE:-}" ]; then
+      mkdir -p ~/.gnupg
+      chmod 700 ~/.gnupg
+      touch ~/.gnupg/gpg-agent.conf
+      chmod 600 ~/.gnupg/gpg-agent.conf
+      if [ -s ~/.gnupg/gpg-agent.conf ] && [ -n "$(tail -c 1 ~/.gnupg/gpg-agent.conf)" ]; then
+        echo >> ~/.gnupg/gpg-agent.conf
+      fi
+      grep -qxF 'allow-preset-passphrase' ~/.gnupg/gpg-agent.conf || echo 'allow-preset-passphrase' >> ~/.gnupg/gpg-agent.conf
+      grep -qxF 'allow-loopback-pinentry' ~/.gnupg/gpg-agent.conf || echo 'allow-loopback-pinentry' >> ~/.gnupg/gpg-agent.conf
+      grep -qE '^default-cache-ttl[[:space:]]' ~/.gnupg/gpg-agent.conf || echo 'default-cache-ttl 31536000' >> ~/.gnupg/gpg-agent.conf
+      grep -qE '^max-cache-ttl[[:space:]]' ~/.gnupg/gpg-agent.conf || echo 'max-cache-ttl 31536000' >> ~/.gnupg/gpg-agent.conf
+      gpgconf --launch gpg-agent && gpgconf --reload gpg-agent || echo "gpg-agent を起動できなかった"
+      _gpg_key="$(git config --global --get user.signingkey 2>/dev/null || true)"
+      if [ -n "$_gpg_key" ]; then
+        _gpg_grips="$(gpg --batch --with-colons --with-keygrip --list-secret-keys "$_gpg_key" 2>/dev/null | awk -F: '$1 == "grp" { print $10 }' || true)"
+      else
+        _gpg_grips="$(gpg --batch --with-colons --with-keygrip --list-secret-keys 2>/dev/null | awk -F: '$1 == "grp" { print $10 }' || true)"
+      fi
+      for _grip in $_gpg_grips; do
+        printf '%s\n' "$GPG_PASSPHRASE" | /usr/lib/gnupg/gpg-preset-passphrase --preset "$_grip" || echo "GPG パスフレーズのプリセットに失敗した（$_grip）"
+      done
     fi
   EOT
 
