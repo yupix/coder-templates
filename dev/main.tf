@@ -73,8 +73,10 @@ resource "coder_agent" "main" {
     cd ~
 
     # Rex のサーバー。systemd が無いので `rex server install` は使えない。起動済みなら何もしない。
-    # Unix ソケットだけで待ち、手元からは `rex -S ssh://main.coder` で SSH 越しにつなぐ
-    ~/.local/bin/rex server start || echo "Rex のサーバーを起動できなかった"
+    # Unix ソケットに加え、tailscaled の IP の 7297 でも待つ（手元の Rex アプリはこちらでつなぐ）。
+    # この待ち受けはサーバーを起動し直すと消えるので毎回付ける。tailscaled が上がってから起動する
+    for i in $(seq 10); do tailscale ip -4 >/dev/null 2>&1 && break; sleep 1; done
+    ~/.local/bin/rex server start --extra-listen tailnet://:7297 || echo "Rex のサーバーを起動できなかった"
     # Claude Code / Codex の共通設定とスキル（Mac と同じもの）。clone は Coder の SSH 鍵が GitHub に登録済みであることが前提
     if [ -d ~/ai-skill ] || git clone -q git@github.com:yupix/ai-skill.git ~/ai-skill; then
       ~/ai-skill/install.sh || echo "ai-skill の install.sh が失敗した"
