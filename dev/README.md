@@ -1,7 +1,7 @@
 # Coder テンプレート（個人の開発環境）
 
 yupix が普段の開発に使うワークスペース（Docker）。koyori-app/task と koyori-app/ui を開発できる環境に、
-Tailscale・T3 Code・Paradev・ai-skill などの個人の道具を足してある。koyori を開発できる最低限の環境は
+Tailscale・T3 Code・ai-skill などの個人の道具を足してある。koyori を開発できる最低限の環境は
 koyori-app/task の `coder/` にある。Coder のホストで Docker が動いていれば使える。
 
 ```bash
@@ -13,7 +13,7 @@ coder templates push dev -d dev
 | 場所 | 中身 |
 |---|---|
 | イメージ（`build/Dockerfile`） | Rust（rustfmt / clippy）、cargo-nextest、cargo-hakari、mold、Node、pnpm（corepack）、ripgrep、gh、jq、psql、Docker（compose / buildx）、Tailscale、Python 3 と uv、Noto CJK フォント、Playwright の Chromium が要る OS のライブラリ、CodexBar の CLI（`codexbar`。Claude と Codex の使用率）、forgejo-cli（`fj`。Forgejo の PR・issue など） |
-| ホーム（初回起動時に `main.tf` の `startup_script` が入れる） | Claude Code、Codex、Cursor CLI（`cursor-agent`）、T3 Code（`t3`）、Paradev（`superset` / `paradev`）、pi（`pi`）、Antigravity CLI（`agy`）、rtk、Rex（`rex`） |
+| ホーム（初回起動時に `main.tf` の `startup_script` が入れる） | Claude Code、Codex、Cursor CLI（`cursor-agent`）、T3 Code（`t3`）、pi（`pi`）、Antigravity CLI（`agy`）、rtk、Rex（`rex`） |
 | ホーム（`git-clone` モジュールが入れる） | リポジトリ（`~/works/task`・`~/works/ui`）。既にあれば何もしない |
 | ホーム（`startup_script` が毎回の起動で入れる） | ai-skill（`~/ai-skill`）を clone して `install.sh` を実行する。Claude Code・Codex の共通の指示とスキルがリンクされ、Claude Code の Bash を rtk 経由に書き換えるフックが無ければ足される |
 
@@ -30,16 +30,15 @@ Rust と Node の版は `build/Dockerfile` の `ARG` で決めている。`rust-
    ```bash
    echo -n "<トークン>" | coder secret create claude-token --env CLAUDE_CODE_OAUTH_TOKEN
    ```
-3. Paradev は `superset auth login` のあと `superset start --daemon --auto-update` を実行する。次回の起動からは自動でホストとして立ち上がる。Paradev の API キー（`sk_live_…`）をユーザーシークレットで渡しておけば、ログインなしで最初から自動起動する
-   ```bash
-   echo -n "<API キー>" | coder secret create paradev-key --env SUPERSET_API_KEY
-   ```
-4. Tailscale は `sudo tailscale up` でログインする。状態はホームに残り、次回の起動から自動でつながる。認証キーをユーザーシークレットで渡しておけば、最初から自動でログインする
+3. Tailscale は `sudo tailscale up` でログインする。状態はホームに残り、次回の起動から自動でつながる。認証キーをユーザーシークレットで渡しておけば、最初から自動でログインする
    ```bash
    echo -n "<tskey-auth-…>" | coder secret create tailscale-key --env TS_AUTHKEY
    ```
-5. Forgejo を CLI で操作するなら、Forgejo で発行したアクセストークンを `fj -H code.koyori.app auth add-token` に標準入力で渡す（`auth login` はブラウザを開くのでワークスペースでは使いにくい。ログイン情報はホームに残る）
-6. コミットに署名するなら GPG 鍵を取り込む
+4. Forgejo を CLI で操作するなら、Forgejo で発行したアクセストークンを `fj -H code.koyori.app auth add-token` に標準入力で渡す（`auth login` はブラウザを開くのでワークスペースでは使いにくい。ログイン情報はホームに残る）
+5. コミットに署名するなら GPG 鍵を取り込み、`git config --global user.signingkey <フィンガープリント>` と `commit.gpgsign true`（必要なら `tag.gpgsign true`）を設定する。パスフレーズ付きの鍵をワークスペース起動時に自動解錠したい場合は、パスフレーズを Coder のユーザーシークレットに登録しておく（起動時に `gpg-agent` へプリセットされ、再起動後も入力不要になる）
+   ```bash
+   echo -n "<パスフレーズ>" | coder secret create gpg-passphrase --env GPG_PASSPHRASE
+   ```
 
 ## 注意
 
