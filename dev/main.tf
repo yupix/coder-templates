@@ -1,10 +1,13 @@
 terraform {
   required_providers {
+    # 版は固定し、.terraform.lock.hcl でハッシュも固定する。上げるときは両方を更新する
     coder = {
-      source = "coder/coder"
+      source  = "coder/coder"
+      version = "2.20.0"
     }
     docker = {
-      source = "kreuzwerker/docker"
+      source  = "kreuzwerker/docker"
+      version = "4.7.0"
     }
   }
 }
