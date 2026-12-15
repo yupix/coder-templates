@@ -12,7 +12,7 @@ coder templates push dev -d dev
 
 | 場所 | 中身 |
 |---|---|
-| イメージ（`build/Dockerfile`） | Rust（rustfmt / clippy）、cargo-nextest、cargo-hakari、mold、Node、pnpm（corepack）、ripgrep、gh、jq、psql、Docker（compose / buildx）、Tailscale、Python 3 と uv、Noto CJK フォント、Playwright の Chromium が要る OS のライブラリ、CodexBar の CLI（`codexbar`。Claude と Codex の使用率）、forgejo-cli（`fj`。Forgejo の PR・issue など） |
+| イメージ（`build/Dockerfile`） | Rust（rustfmt / clippy）、cargo-nextest、cargo-hakari、mold、Node、pnpm（corepack）、ripgrep、gh、jq、psql、tmux、Docker（compose / buildx）、Tailscale、Python 3 と uv、Noto CJK フォント、Playwright の Chromium が要る OS のライブラリ、CodexBar の CLI（`codexbar`。Claude と Codex の使用率）、forgejo-cli（`fj`。Forgejo の PR・issue など） |
 | ホーム（初回起動時に `main.tf` の `startup_script` が入れる） | Claude Code、Codex、Cursor CLI（`cursor-agent`）、T3 Code（`t3`）、pi（`pi`）、Antigravity CLI（`agy`）、rtk、Rex（`rex`） |
 | ホーム（`git-clone` モジュールが入れる） | リポジトリ（`~/works/task`・`~/works/ui`）。既にあれば何もしない |
 | ホーム（`startup_script` が毎回の起動で入れる） | ai-skill（`~/ai-skill`）を clone して `install.sh` を実行する。Claude Code・Codex の共通の指示とスキルがリンクされ、Claude Code の Bash を rtk 経由に書き換えるフックが無ければ足される |
@@ -39,6 +39,20 @@ Rust と Node の版は `build/Dockerfile` の `ARG` で決めている。`rust-
    ```bash
    echo -n "<パスフレーズ>" | coder secret create gpg-passphrase --env GPG_PASSPHRASE
    ```
+
+## Remote Control
+
+パラメーター「Claude Code Remote Control」をオンにすると、起動のたびに `~/works/task` で
+`claude remote-control --spawn worktree` を tmux のセッション `rc` に立ち上げる（既にあれば何もしない）。
+claude.ai/code や Claude のプロジェクトから、ssh せずにこのワークスペースでセッションを動かせる。
+
+ユーザーシークレットの `CLAUDE_CODE_OAUTH_TOKEN`（`claude setup-token` のトークン）では Remote Control を開けない。
+最初に一度だけ次を済ませる（資格情報と確認の結果はホームに残る）。ログインしていないと tmux のセッションも消える。
+
+1. ワークスペースで `env -u CLAUDE_CODE_OAUTH_TOKEN claude auth login` を実行し、claude.ai のアカウントでログインする
+2. ワークスペースを再起動し、`tmux attach -t rc` で信頼と Enable Remote Control の確認に `y` で答えて、Ctrl-b d で抜ける
+
+止めるときは `tmux kill-session -t rc`。パラメーターをオフにすると次の起動から立ち上げない。
 
 ## 注意
 
