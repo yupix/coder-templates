@@ -44,7 +44,8 @@ resource "coder_agent" "main" {
     # Tailscale。ログイン状態はホームに残すので、1 度 tailscale up すれば次回から自動でつながる。
     # TS_AUTHKEY（ユーザーシークレット）があれば未ログインのときに自動でログインする
     mkdir -p ~/.local/share/tailscale
-    sudo sh -c 'nohup tailscaled --state=/home/coder/.local/share/tailscale/tailscaled.state >/tmp/tailscaled.log 2>&1 &'
+    # 落ちると DNS（resolv.conf が tailscaled を向く）も止まり、Coder のエージェントも繋ぎ直せなくなるので、落ちたら起動し直す
+    sudo sh -c 'nohup sh -c "while :; do tailscaled --state=/home/coder/.local/share/tailscale/tailscaled.state; echo tailscaled exited, restarting; sleep 5; done" >/tmp/tailscaled.log 2>&1 &'
     if [ -n "$${TS_AUTHKEY:-}" ]; then
       for i in $(seq 10); do tailscale status >/dev/null 2>&1 && break; sleep 1; done
       tailscale status >/dev/null 2>&1 || sudo tailscale up --auth-key="$TS_AUTHKEY" || echo "Tailscale にログインできなかった"
