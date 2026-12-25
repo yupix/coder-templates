@@ -72,9 +72,9 @@ RUN apt-get update \
 
 # CodexBar の CLI（Claude と Codex の使用率とリセットの時刻を問い合わせる。ai-skill の orch の usage.sh が使う）。
 # 実行ファイルは隣の CodexBar_CodexBarCore.bundle を読むので、展開した場所ごと置いてリンクする
-ARG CODEXBAR_VERSION=0.84.0
-ARG CODEXBAR_SHA256_X86_64=d0ea804c567e3b5855823da2ed3a8c98dd422ab958a9684a3d77d1c9cf25dcd1
-ARG CODEXBAR_SHA256_AARCH64=fbacb436af95ce16bea45dd9b393e9df8e47f0abefa5dc236df5b2b01532d079
+ARG CODEXBAR_VERSION=0.88.3
+ARG CODEXBAR_SHA256_X86_64=17e9edc52fe3d54fd256b6af1d70ec8b85bd375e6101d5b150179d1dc9b8f371
+ARG CODEXBAR_SHA256_AARCH64=c61d83c82b27e1437b46efd8d7458d5e722cad618af5bbe190e9817a44539839
 RUN arch="$(uname -m)" \
     && case "$arch" in x86_64) sum="$CODEXBAR_SHA256_X86_64" ;; aarch64) sum="$CODEXBAR_SHA256_AARCH64" ;; *) exit 1 ;; esac \
     && asset="CodexBarCLI-v${CODEXBAR_VERSION}-linux-musl-${arch}.tar.gz" \
