@@ -43,6 +43,6 @@ Rust と Node の版は `build/Dockerfile` の `ARG` で決めている。`rust-
 ## 注意
 
 - コンテナは `privileged` で動く。統合テストのハーネス（testcontainers）と `docker compose` のために、コンテナの中で dockerd を動かしているため。信頼できる利用者だけに使わせること
-- T3 Code は nightly を入れている（安定版には CLI の配布物がまだ無い）。起動時に `t3 serve --lan` が 3773 で立ち上がる（ログは `/tmp/t3-serve.log`）。Tailscale にログイン済みなら tailnet から `http://<ワークスペースの Tailscale 名>:3773` で開ける。守りはペアリングコードだけなので、コードは `t3 pair` で出して他のデバイスに入れる。`t3 connect` の「Service not installed」は systemd が無いためで、問題ない
+- T3 Code は nightly を入れている（安定版には CLI の配布物がまだ無い）。ワークスペースの起動のたびに最新の nightly へ更新する（取得に失敗したら今の版のまま起動する）。起動時に `t3 serve --lan` が 3773 で立ち上がる（ログは `/tmp/t3-serve.log`）。Tailscale にログイン済みなら tailnet から `http://<ワークスペースの Tailscale 名>:3773` で開ける。守りはペアリングコードだけなので、コードは `t3 pair` で出して他のデバイスに入れる。`t3 connect` の「Service not installed」は systemd が無いためで、問題ない
 - Rex は起動時に `rex server start --extra-listen tailnet://:7297` でサーバーが立ち上がる（Unix ソケットと、Tailscale の IP の 7297 で待つ）。手元の Rex アプリは `http://<Tailscale のホスト名>:7297` で、CLI は `rex -S ssh://<ホスト>` でもつなげる。systemd が無いので `rex server install` は使えない
 - 開発サーバー（3000 / 3400）は `coder port-forward <workspace> --tcp 3000:3000` か、ダッシュボードのポート転送で開く

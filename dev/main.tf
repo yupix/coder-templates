@@ -55,8 +55,9 @@ resource "coder_agent" "main" {
     command -v codex >/dev/null || npm install -g @openai/codex
     command -v cursor-agent >/dev/null || curl -fsSL https://cursor.com/install | bash
     # 安定版（v0.1.7）には CLI の配布物が無く、GitHub の releases/latest ページも curl に 504 を返す。
-    # nightly は API から版を探し、Linux 用の配布物がある
-    command -v t3 >/dev/null || curl -fsSL https://t3.codes/install.sh | T3CODE_CHANNEL=nightly sh
+    # nightly は API から版を探し、Linux 用の配布物がある。
+    # t3 serve は自分を更新しないので、起動のたびに最新の nightly を入れる（入っている版なら取得を飛ばす）。失敗しても今の版で起動する
+    curl -fsSL https://t3.codes/install.sh | T3CODE_CHANNEL=nightly sh || echo "T3 Code を更新できなかった"
     # pi（pi coding agent）。~/.pi/agent/install に入り、コマンドは ~/.local/bin に置かれる。端末が無いと確認なしで入る。更新は `pi update`
     command -v pi >/dev/null || curl -fsSL https://pi.dev/install.sh | sh || echo "pi を入れられなかった"
     # Antigravity CLI（`agy`）。~/.local/bin に入り、裏で自分を更新する。スクリプトは bash が要る
